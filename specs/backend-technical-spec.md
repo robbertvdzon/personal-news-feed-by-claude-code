@@ -587,3 +587,14 @@ Twee dingen die hier bovendien voor het eerst in het contract staan en die bij e
 - **Een validatie die maar op één van meerdere endpoints geldt, zegt dat expliciet.** De allowlist geldt alleen op `register`, niet op `login` of `changePassword` — bestaande accounts met een oude naam moeten kunnen blijven inloggen. `AuthRequest` wordt door zowel `register` als `login` gebruikt, dus de constraint staat op een schema dat óók door een operatie zonder die validatie wordt gedeeld; die asymmetrie staat in `specs/backend-functional-spec.md` §3 en niet in het schema, omdat OpenAPI hem daar niet uit kan drukken. Kom je zo'n gedeeld request-schema tegen, controleer dan of de strengste operatie het schema onbedoeld voor de andere aanscherpt.
 
 Ook hier blijft de vorm gelijk: een `'400'` is een kaal blok met alleen een `description`, direct na `'200'`/`'201'` en vóór `'403'`/`'404'`; er komt geen gedeelde `components/responses` (`grep -n 'components/responses' specs/openapi.yaml` hoort leeg te blijven). Niets in de build parseert dit bestand, dus de controle is en blijft grep- en leeswerk.
+
+## Cursorlezing voor de MCP-consument
+
+De feedmodule verzorgt de begrensde leesroute. De repository bindt username, cursor-tijdstip,
+cursor-id en limiet als SQL-parameters; geen dynamische identifiers. Keyset-query met maximaal
+`limit+1` rijen, geen volledige feed laden. De bestaande index `(username, created_at DESC)`
+blijft bruikbaar; geen nieuwe migratie op de gedeelde productiedatabase. Detaillezing gebruikt
+één query met username én id. Samenvattings-DTO bevat geen uitgebreide summary, source-arrays
+of interne promotiereden; vrije tekst en URL-lengtes zijn begrensd. E2e controleert echte
+PostgreSQL-volgorde, eigenaarsscheiding, inserts tussen pagina's en kleine antwoorden bij grote
+artikelteksten, met gefakete externe AI. Geen productie-testdata.
