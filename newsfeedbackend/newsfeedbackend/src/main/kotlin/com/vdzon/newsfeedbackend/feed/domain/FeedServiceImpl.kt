@@ -2,6 +2,8 @@ package com.vdzon.newsfeedbackend.feed.domain
 
 import com.vdzon.newsfeedbackend.feed.FeedItem
 import com.vdzon.newsfeedbackend.feed.FeedService
+import com.vdzon.newsfeedbackend.feed.FeedPage
+import com.vdzon.newsfeedbackend.common.BadRequestException
 import com.vdzon.newsfeedbackend.feed.infrastructure.FeedItemRepository
 import org.springframework.stereotype.Service
 import java.time.Clock
@@ -18,7 +20,24 @@ class FeedServiceImpl(
         repo.load(username).sortedByDescending { it.createdAt }
 
     override fun get(username: String, id: String): FeedItem? =
-        repo.load(username).find { it.id == id }
+        repo.get(username,id)
+
+    override fun page(username: String, cursor: String?, limit: Int): FeedPage {
+        if(limit !in 1..50) throw BadRequestException("Limiet moet tussen 1 en 50 liggen")
+        val before = cursor?.let { value ->
+            try {
+                require(value.isNotBlank() && value.length <= 1000)
+                val parts=String(java.util.Base64.getUrlDecoder().decode(value),Charsets.UTF_8).split('\n',limit=2)
+                require(parts.size==2 && parts[1].length in 1..200 && parts[1].none(Char::isISOControl))
+                val at=Instant.parse(parts[0]);require(at.epochSecond in -62135596800L..253402300799L)
+                at to parts[1]
+            } catch(_: RuntimeException) { throw BadRequestException("Ongeldige feedcursor") }
+        }
+        val rows=repo.page(username,before?.first,before?.second,limit+1)
+        val selected=rows.take(limit)
+        val next=if(rows.size>limit) selected.last().let { java.util.Base64.getUrlEncoder().withoutPadding().encodeToString((it.createdAt.toString()+"\n"+it.id).toByteArray(Charsets.UTF_8)) } else null
+        return FeedPage(selected,next)
+    }
 
     override fun save(username: String, item: FeedItem): FeedItem = repo.upsert(username, item)
 

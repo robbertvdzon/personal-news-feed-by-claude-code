@@ -597,3 +597,14 @@ Wanneer je items helemaal opnieuw wilt laten samenvatten en categoriseren (bv. o
 2. **Direct in de database** — selectief `rss_items`-rijen (en eventueel `feed_items`) van de gebruiker verwijderen met een `DELETE`-query. Goed voor het terugbrengen van specifieke artikelen. Let op: dit is de gedeelde prod-DB; wees voorzichtig met handmatige mutaties.
 
 Na een van bovenstaande acties: `POST /api/rss/refresh` of de "RSS-feeds nu vernieuwen"-knop onder *Achtergrond-taken* in de Settings-tab (triggert de rerun van het `hourly-update-{username}` record).
+
+## Begrensde feedlezing voor MCP (5 december 2026)
+
+Naast de bestaande volledige feedlijst zijn er twee gewone geauthenticeerde leesendpoints:
+`GET /api/feed/page?limit=1..50&cursor=...` geeft artikelkaartjes met een begrensde korte
+samenvatting en een optionele vervolgcursor; `GET /api/feed/{id}` geeft één volledig artikel.
+Beide zijn uitsluitend van de ingelogde gebruiker en no-store. De bestaande lijst blijft
+ongewijzigd. Cursorvolgorde is `(createdAt DESC, id DESC)`: gelijke tijdstippen blijven stabiel
+en nieuwe artikelen vóór een volgende pagina verschuiven die pagina niet. Een cursor is
+navigatie, geen toegangsgrant. Ongeldige cursor/limiet geeft 400; onbekend/anders eigendom 404.
+Geen AI-aanroep, leesvlagwijziging of andere mutatie tijdens lezen.

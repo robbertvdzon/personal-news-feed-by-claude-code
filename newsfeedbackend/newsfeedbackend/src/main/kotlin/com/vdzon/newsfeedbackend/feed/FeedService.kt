@@ -4,6 +4,7 @@ import java.time.Instant
 
 interface FeedService {
     fun list(username: String): List<FeedItem>
+    fun page(username: String, cursor: String?, limit: Int): FeedPage = throw UnsupportedOperationException("Feedpaginering niet geïmplementeerd")
     fun get(username: String, id: String): FeedItem?
     fun save(username: String, item: FeedItem): FeedItem
     fun delete(username: String, id: String): Boolean
@@ -14,6 +15,8 @@ interface FeedService {
     fun setFeedback(username: String, id: String, liked: Boolean?): Boolean
     fun cleanup(username: String, olderThanDays: Int, keepStarred: Boolean, keepLiked: Boolean, keepUnread: Boolean): Int
 }
+
+data class FeedPage(val items: List<FeedItem>, val nextCursor: String?)
 
 /**
  * Domeinmodel — gaat sinds de DTO-laag NIET meer als JSON over de lijn:

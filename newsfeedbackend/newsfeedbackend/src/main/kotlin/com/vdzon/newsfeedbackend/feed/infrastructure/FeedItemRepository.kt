@@ -67,6 +67,17 @@ class FeedItemRepository(
             ::map
         ).toMutableList()
 
+    fun page(username: String, beforeAt: java.time.Instant?, beforeId: String?, limit: Int): List<FeedItem> {
+        val where = if(beforeAt == null) "" else " AND (created_at < :at OR (created_at = :at AND id < :id))"
+        val parameters = MapSqlParameterSource("u",username).addValue("limit",limit)
+        if(beforeAt != null) parameters.addValue("at",Timestamp.from(beforeAt)).addValue("id",beforeId)
+        return jdbc.query("SELECT * FROM feed_items WHERE username = :u$where ORDER BY created_at DESC, id DESC LIMIT :limit",parameters,::map)
+    }
+
+    fun get(username: String, id: String): FeedItem? = jdbc.query(
+        "SELECT * FROM feed_items WHERE username = :u AND id = :id",
+        MapSqlParameterSource("u",username).addValue("id",id),::map).singleOrNull()
+
     fun save(username: String, items: List<FeedItem>) {
         jdbc.update("DELETE FROM feed_items WHERE username = :u", MapSqlParameterSource("u", username))
         items.forEach { upsert(username, it) }

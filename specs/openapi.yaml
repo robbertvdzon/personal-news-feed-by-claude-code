@@ -528,6 +528,39 @@ paths:
                 items:
                   $ref: '#/components/schemas/FeedItem'
 
+  /api/feed/page:
+    get:
+      tags: [Feed Items]
+      operationId: getFeedPage
+      summary: Begrensde eigen artikellijst met keysetcursor, zonder uitgebreide samenvattingen
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 25}
+        - name: cursor
+          in: query
+          description: nextCursor van de vorige pagina; alleen navigatie, geen autorisatie
+          schema: {type: string, maxLength: 1000}
+      responses:
+        '200':
+          description: Eigen artikelkaartjes; Cache-Control no-store; geen leesmutatie of AI-aanroep
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      description: id, title, titleNl, shortSummary, url, category, source, isRead, starred, liked, createdAt, mediaType; geen uitgebreide summary
+                  nextCursor:
+                    type: [string, 'null']
+        '400': {description: Ongeldige limiet of cursor}
+        '403': {description: Login vereist volgens de bestaande securityconfiguratie}
+
   /api/feed/cleanup:
     delete:
       tags: [Feed Items]
@@ -651,6 +684,21 @@ paths:
                 $ref: '#/components/schemas/StatusOk'
 
   /api/feed/{id}:
+    get:
+      tags: [Feed Items]
+      operationId: getFeedItem
+      summary: Eén volledig eigen artikel lezen zonder mutatie
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: Eigen artikel, Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItem'
+        '404': {description: Niet gevonden of niet van de ingelogde gebruiker}
+        '403': {description: Login vereist volgens de bestaande securityconfiguratie}
     delete:
       tags: [Feed Items]
       operationId: deleteFeedItem
